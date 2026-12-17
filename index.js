@@ -308,8 +308,12 @@ function composerBusy() {
 function rewriteBlocker(ctx = getContext()) {
     if (core.isChatSaving) return '正在保存聊天';
     const stream = ctx.streamingProcessor;
-    if (stream?.isFinished || stream?.isFinalizing || stream?.isStopped) return '正在完成回复收尾';
-    if (core.is_send_press || stream) return '正在生成回复';
+    // SillyTavern 1.19.1 leaves a failed streaming processor referenced with
+    // isStopped=true after its async generator catches a network/API error.
+    // It is already unwound and no longer owns the generation, so do not let
+    // that stale reference masquerade as an active finalizer forever.
+    if (stream?.isFinalizing || (stream?.isFinished && !stream?.isStopped)) return '正在完成回复收尾';
+    if (core.is_send_press || (stream && !stream.isStopped)) return '正在生成回复';
     if (core.swipeState === SWIPE_STATE.SWIPING) return '正在切换回复版本';
     if (core.swipeState === SWIPE_STATE.EDITING
         || document.querySelector('#chat :is(.edit_textarea, .reasoning_edit_textarea, .mes_edit_textarea)')) return '正在编辑消息';
