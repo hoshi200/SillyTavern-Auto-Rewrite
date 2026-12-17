@@ -242,7 +242,7 @@ function setDropdownButton(btn, items, value) {
     btn.dataset.value = value;
 }
 
-export function createRewriteUI({ getSettings, getView, onVersions, getRouting, onRoute, onRefreshModels, onMainProfile, onMainModel, onRefreshMainModels, onAuto, onQuickChange, onLibraryChange, onRewrite, onJump, onMutation }) {
+export function createRewriteUI({ getSettings, getView, onVersions, getRouting, onRoute, onRefreshModels, onMainProfile, onMainModel, onRefreshMainModels, onAuto, onMvuUpdate, onQuickChange, onLibraryChange, onRewrite, onJump, onMutation }) {
     let settingsLauncher, settingsEntry, bar, dialog, observer, chatResizeObserver, frame, poll, clock, shown, wasBusy = false;
     const ensureBarVisible = (forceBottom = false) => {
         if (!bar?.isConnected || bar.hidden) return;
@@ -316,6 +316,7 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         const seq = ++formSequence;
         root.dataset.formId = String(seq);
         root.innerHTML = `<label class="auto-rewrite-setting-toggle"><span><b>首轮完成后自动重写</b></span><input type="checkbox" data-auto></label>
+            <label class="auto-rewrite-setting-toggle"><span><b>重写时更新 MVU 变量</b><small>关闭后重写只替换正文，不再要求模型输出变量更新块</small></span><input type="checkbox" data-mvu-update></label>
             <section class="auto-rewrite-preset-card" aria-label="写作预设">
                 <h4>写作预设</h4>
                 <div class="auto-rewrite-preset-grid">
@@ -350,6 +351,7 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
                 </details>
             <p class="auto-rewrite-status" data-status role="status"></p>`;
         root.querySelector('[data-auto]').addEventListener('change', event => { onAuto(event.target.checked); sync(); refresh(); });
+        root.querySelector('[data-mvu-update]').addEventListener('change', event => { onMvuUpdate(event.target.checked); sync(); refresh(); });
         root.querySelector('[data-feedback-library-placeholder]').replaceWith(library.summary());
 
         const openBtnMenu = (btn, onPick, box = btn, opts = {}) => {
@@ -454,6 +456,7 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         for (const root of forms) {
             const seq = root.dataset.formId;
             root.querySelector('[data-auto]').checked = settings.auto;
+            root.querySelector('[data-mvu-update]').checked = settings.mvuUpdateVariables;
 
             const names = Array.from(document.querySelectorAll('#settings_preset_openai option'), option => option.text);
             for (const btn of root.querySelectorAll('[data-round-preset]')) {
